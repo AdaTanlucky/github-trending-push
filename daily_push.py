@@ -7,11 +7,14 @@ from email.utils import formataddr
 import datetime
 import os  # 用于读取 GitHub Secrets
 import sys
+from googletrans import Translator
 
 # --- 环境变量配置 (从 GitHub Secrets 读取) ---
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
 SENDER_PASSWORD = os.environ.get("SENDER_PASSWORD")
 RECEIVER_EMAIL = os.environ.get("RECEIVER_EMAIL")
+
+translator = Translator()
 
 def fetch_github_trending():
     print("正在抓取 GitHub Trending 数据...")
@@ -29,15 +32,18 @@ def fetch_github_trending():
             title_tag = repo.select_one('h2 a')
             name = title_tag.text.strip().replace('\n', '').replace(' ', '')
             link = "https://github.com" + title_tag['href']
-            
             desc_tag = repo.select_one('p.col-9')
             description = desc_tag.text.strip() if desc_tag else "暂无描述"
-            
+            # 翻译英文描述为中文
+            if description and description != "暂无描述":
+                try:
+                    description_cn = translator.translate(description, src='en', dest='zh-cn').text
+                    description = f"{description}\n{description_cn}"
+                except Exception as e:
+                    print(f"翻译失败: {e}")
             stars_tag = repo.select_one('span.d-inline-block.float-sm-right')
             stars = stars_tag.text.strip() if stars_tag else "N/A"
-            
             trending_list.append({"name": name, "link": link, "desc": description, "stars": stars})
-        
         print(f"成功获取 {len(trending_list)} 条数据")
         return trending_list
     except Exception as e:
